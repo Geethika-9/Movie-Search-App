@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Movie Search App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            font-size: 36px;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .search-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-input input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .search-input button {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .search-input button:hover {
+            background: #5568d3;
+        }
+
+        .loading {
+            text-align: center;
+            color: white;
+            font-size: 18px;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .error {
+            background: #dc3545;
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .movie-card {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s;
+            cursor: pointer;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .movie-poster {
+            width: 100%;
+            height: 350px;
+            object-fit: cover;
+            background: #f0f0f0;
+        }
+
+        .movie-info {
+            padding: 15px;
+        }
+
+        .movie-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .movie-year {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 5px;
+        }
+
+        .movie-type {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #f0f0f0;
+            border-radius: 15px;
+            font-size: 12px;
+            color: #666;
+            text-transform: capitalize;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .modal.show {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 10px;
+            max-width: 800px;
+            width: 100%;
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 30px;
+            color: #666;
+            cursor: pointer;
+            z-index: 1001;
+        }
+
+        .modal-body {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .modal-poster {
+            width: 300px;
+            border-radius: 10px;
+        }
+
+        .modal-details {
+            flex: 1;
+        }
+
+        .modal-title {
+            font-size: 28px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .modal-info {
+            color: #666;
+            margin-bottom: 15px;
+        }
+
+        .modal-plot {
+            color: #666;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .modal-rating {
+            display: inline-block;
+            padding: 8px 15px;
+            background: #667eea;
+            color: white;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .modal-body {
+                flex-direction: column;
+            }
+
+            .modal-poster {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎬 Movie Search App</h1>
+
+        <div class="search-box">
+            <div class="search-input">
+                <input type="text" id="searchInput" placeholder="Search for movies...">
+                <button onclick="searchMovies()">Search</button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">Loading...</div>
+        <div class="error" id="error">No movies found!</div>
+
+        <div class="movies-grid" id="moviesGrid"></div>
+    </div>
+
+    <div class="modal" id="modal" onclick="closeModal(event)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        // Mock movie database (no API key needed)
+        const moviesDatabase = [
+            { imdbID: '1', Title: 'The Shawshank Redemption', Year: '1994', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BMDFkYTc0MGEtZmNhMC00ZDIzLWFmNTEtODM1ZmRlYWMwMWFmXkEyXkFqcGdeQXVyMTMxODk2OTU@._V1_SX300.jpg', Plot: 'Two imprisoned men bond over a number of years, finding solace and eventual redemption through acts of common decency.', Director: 'Frank Darabont', Actors: 'Tim Robbins, Morgan Freeman', imdbRating: '9.3' },
+            { imdbID: '2', Title: 'The Godfather', Year: '1972', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BM2MyNjYxNmUtYTAwNi00MTYxLWJmNWYtYzZlODY3ZTk3OTFlXkEyXkFqcGdeQXVyNzkwMjQ5NzM@._V1_SX300.jpg', Plot: 'The aging patriarch of an organized crime dynasty transfers control of his clandestine empire to his reluctant son.', Director: 'Francis Ford Coppola', Actors: 'Marlon Brando, Al Pacino', imdbRating: '9.2' },
+            { imdbID: '3', Title: 'The Dark Knight', Year: '2008', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BMTMxNTMwODM0NF5BMl5BanBnXkFtZTcwODAyMTk2Mw@@._V1_SX300.jpg', Plot: 'When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests.', Director: 'Christopher Nolan', Actors: 'Christian Bale, Heath Ledger', imdbRating: '9.0' },
+            { imdbID: '4', Title: 'Inception', Year: '2010', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_SX300.jpg', Plot: 'A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea.', Director: 'Christopher Nolan', Actors: 'Leonardo DiCaprio, Joseph Gordon-Levitt', imdbRating: '8.8' },
+            { imdbID: '5', Title: 'Pulp Fiction', Year: '1994', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BNGNhMDIzZTUtNTBlZi00MTRlLWFjM2ItYzViMjE3YzI5MjljXkEyXkFqcGdeQXVyNzkwMjQ5NzM@._V1_SX300.jpg', Plot: 'The lives of two mob hitmen, a boxer, a gangster and his wife intertwine in four tales of violence and redemption.', Director: 'Quentin Tarantino', Actors: 'John Travolta, Uma Thurman', imdbRating: '8.9' },
+            { imdbID: '6', Title: 'Forrest Gump', Year: '1994', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BNWIwODRlZTUtY2U3ZS00Yzg1LWJhNzYtMmZiYmEyNmU1NjMzXkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_SX300.jpg', Plot: 'The presidencies of Kennedy and Johnson, the Vietnam War, and other historical events unfold from the perspective of an Alabama man.', Director: 'Robert Zemeckis', Actors: 'Tom Hanks, Robin Wright', imdbRating: '8.8' },
+            { imdbID: '7', Title: 'The Matrix', Year: '1999', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BNzQzOTk3OTAtNDQ0Zi00ZTVkLWI0MTEtMDllZjNkYzNjNTc4L2ltYWdlXkEyXkFqcGdeQXVyNjU0OTQ0OTY@._V1_SX300.jpg', Plot: 'A computer hacker learns from mysterious rebels about the true nature of his reality and his role in the war against its controllers.', Director: 'Lana Wachowski, Lilly Wachowski', Actors: 'Keanu Reeves, Laurence Fishburne', imdbRating: '8.7' },
+            { imdbID: '8', Title: 'Interstellar', Year: '2014', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BZjdkOTU3MDktN2IxOS00OGEyLWFmMjktY2FiMmZkNWIyODZiXkEyXkFqcGdeQXVyMTMxODk2OTU@._V1_SX300.jpg', Plot: 'A team of explorers travel through a wormhole in space in an attempt to ensure humanity\'s survival.', Director: 'Christopher Nolan', Actors: 'Matthew McConaughey, Anne Hathaway', imdbRating: '8.6' },
+            { imdbID: '9', Title: 'The Lion King', Year: '1994', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BYTYxNGMyZTYtMjE3MS00MzNjLWFjNmYtMDk3N2FmM2JiM2M1XkEyXkFqcGdeQXVyNjY5NDU4NzI@._V1_SX300.jpg', Plot: 'Lion prince Simba and his father are targeted by his bitter uncle, who wants to ascend the throne himself.', Director: 'Roger Allers, Rob Minkoff', Actors: 'Matthew Broderick, Jeremy Irons', imdbRating: '8.5' },
+            { imdbID: '10', Title: 'Avengers: Endgame', Year: '2019', Type: 'movie', Poster: 'https://m.media-amazon.com/images/M/MV5BMTc5MDE2ODcwNV5BMl5BanBnXkFtZTgwMzI2NzQ2NzM@._V1_SX300.jpg', Plot: 'After the devastating events of Infinity War, the Avengers assemble once more to reverse Thanos\' actions.', Director: 'Anthony Russo, Joe Russo', Actors: 'Robert Downey Jr., Chris Evans', imdbRating: '8.4' }
+        ];
+
+        function searchMovies() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            
+            if (!query) {
+                alert('Please enter a movie name');
+                return;
+            }
+
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const grid = document.getElementById('moviesGrid');
+
+            loading.classList.add('show');
+            error.classList.remove('show');
+            grid.innerHTML = '';
+
+            // Simulate API delay
+            setTimeout(() => {
+                const results = moviesDatabase.filter(movie => 
+                    movie.Title.toLowerCase().includes(query) ||
+                    movie.Year.includes(query) ||
+                    movie.Director.toLowerCase().includes(query)
+                );
+
+                loading.classList.remove('show');
+
+                if (results.length === 0) {
+                    error.textContent = 'No movies found! Try: Inception, Matrix, Godfather';
+                    error.classList.add('show');
+                } else {
+                    displayMovies(results);
+                }
+            }, 500);
+        }
+
+        function displayMovies(movies) {
+            const grid = document.getElementById('moviesGrid');
+            
+            grid.innerHTML = movies.map(movie => `
+                <div class="movie-card" onclick="showMovieDetails('${movie.imdbID}')">
+                    <img class="movie-poster" src="${movie.Poster}" alt="${movie.Title}" onerror="this.src='https://via.placeholder.com/250x350?text=No+Poster'">
+                    <div class="movie-info">
+                        <div class="movie-title">${movie.Title}</div>
+                        <div class="movie-year">${movie.Year}</div>
+                        <span class="movie-type">${movie.Type}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showMovieDetails(imdbID) {
+            const modal = document.getElementById('modal');
+            const modalBody = document.getElementById('modalBody');
+
+            modalBody.innerHTML = '<div style="text-align: center; padding: 50px;">Loading...</div>';
+            modal.classList.add('show');
+
+            // Simulate API delay
+            setTimeout(() => {
+                const movie = moviesDatabase.find(m => m.imdbID === imdbID);
+
+                if (movie) {
+                    modalBody.innerHTML = `
+                        <img class="modal-poster" src="${movie.Poster}" alt="${movie.Title}" onerror="this.src='https://via.placeholder.com/300x450?text=No+Poster'">
+                        <div class="modal-details">
+                            <div class="modal-title">${movie.Title}</div>
+                            <div class="modal-info">
+                                <strong>Year:</strong> ${movie.Year} | 
+                                <strong>Type:</strong> ${movie.Type}
+                            </div>
+                            <div class="modal-info">
+                                <strong>Director:</strong> ${movie.Director}
+                            </div>
+                            <div class="modal-info">
+                                <strong>Cast:</strong> ${movie.Actors}
+                            </div>
+                            <div class="modal-plot">${movie.Plot}</div>
+                            <div class="modal-rating">⭐ ${movie.imdbRating}/10</div>
+                        </div>
+                    `;
+                }
+            }, 300);
+        }
+
+        function closeModal(event) {
+            if (!event || event.target.id === 'modal') {
+                document.getElementById('modal').classList.remove('show');
+            }
+        }
+
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchMovies();
+        });
+
+        // Show all movies on load
+        window.onload = () => {
+            displayMovies(moviesDatabase);
+        };
+    </script>         <strong>Runtime:</strong> ${movie.Runtime} | 
+                            <strong>Genre:</strong> ${movie.Genre}
+                        </div>
+                        <div class="modal-info">
+                            <strong>Director:</strong> ${movie.Director}
+                        </div>
+                        <div class="modal-info">
+                            <strong>Cast:</strong> ${movie.Actors}
+                        </div>
+                        <div class="modal-plot">${movie.Plot}</div>
+                        <div class="modal-rating">⭐ ${movie.imdbRating}/10</div>
+                    </div>
+                `;
+            } catch (err) {
+                modalBody.innerHTML = '<div style="text-align: center; padding: 50px; color: red;">Error loading details</div>';
+            }
+        }
+
+        function closeModal(event) {
+            if (!event || event.target.id === 'modal') {
+                document.getElementById('modal').classList.remove('show');
+            }
+        }
+
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchMovies();
+        });
+    </script>
+</body>
+</html>
